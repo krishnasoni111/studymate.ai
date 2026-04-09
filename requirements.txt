@@ -3,7 +3,6 @@ flask-login
 flask-sqlalchemy
 python-dotenv
 openai
-gTTS
 PyPDF2
-requests
+gTTS
 gunicorn

@@ -10,11 +10,11 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from openai import OpenAI
 import PyPDF2
-from gtts import gTTS   # 🔥 USING gTTS
+from gtts import gTTS
 
 # ---------- APP SETUP ----------
 app = Flask(__name__)
-app.secret_key = "secret123"
+app.secret_key = os.getenv("SECRET_KEY", "secret123")
 
 # ---------- DATABASE ----------
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///studymate.db"
@@ -26,9 +26,8 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "login"
 
-# ---------- API KEYS ----------
-import os
-openai.api_key = os.getenv("OPENAI_API_KEY")
+# ---------- OPENAI ----------
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # ---------- MODELS ----------
 class User(UserMixin, db.Model):
@@ -47,12 +46,10 @@ class Chat(db.Model):
 def load_user(user_id):
     return db.session.get(User, int(user_id))
 
-# ---------- 🔊 TEXT TO SPEECH (gTTS) ----------
-from gtts import gTTS
-
+# ---------- TEXT TO SPEECH ----------
 def generate_voice(text):
-    
-    tts = gTTS(text=ai_response, lang='en', slow=False)    
+    tts = gTTS(text=text, lang='en', slow=False)
+    os.makedirs("static", exist_ok=True)
     tts.save("static/output.mp3")
 
 # ---------- HOME ----------
@@ -88,8 +85,8 @@ def home():
                 )
                 answer = response.choices[0].message.content
 
-                # 🔊 Generate voice
-                text_to_speech(answer)
+                # Generate voice
+                generate_voice(answer)
 
             except Exception as e:
                 answer = f"❌ AI Error: {str(e)}"
@@ -129,8 +126,7 @@ def upload():
             )
             answer = response.choices[0].message.content
 
-            # 🔊 Voice for PDF too
-            text_to_speech(answer)
+            generate_voice(answer)
 
         except Exception as e:
             answer = f"❌ PDF Error: {str(e)}"
@@ -200,4 +196,4 @@ if __name__ == "__main__":
     with app.app_context():
         db.create_all()
 
-    app.run(debug=True, port=5001)
+    app.run(host="0.0.0.0", port=10000)
