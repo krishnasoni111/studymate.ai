@@ -14,7 +14,7 @@ from gtts import gTTS
 
 # ---------- APP SETUP ----------
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "secret123")
+app.secret_key = os.getenv("SECRET_KEY")
 
 # ---------- DATABASE ----------
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///studymate.db"
@@ -26,7 +26,7 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "login"
 
-# ---------- OPENAI ----------
+# ---------- OPENAI CLIENT ----------
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # ---------- MODELS ----------
@@ -48,9 +48,11 @@ def load_user(user_id):
 
 # ---------- TEXT TO SPEECH ----------
 def generate_voice(text):
-    tts = gTTS(text=text, lang='en', slow=False)
-    os.makedirs("static", exist_ok=True)
-    tts.save("static/output.mp3")
+    try:
+        tts = gTTS(text=text, lang='en', slow=False)
+        tts.save("static/output.mp3")
+    except:
+        pass  # ignore voice errors if any
 
 # ---------- HOME ----------
 @app.route("/", methods=["GET", "POST"])
@@ -71,7 +73,7 @@ def home():
             ))
             db.session.commit()
 
-            # Get history
+            # Get chat history
             history = Chat.query.filter_by(user_id=current_user.id).all()
 
             messages = [{"role": "system", "content": "You are a helpful AI assistant."}]
@@ -126,6 +128,7 @@ def upload():
             )
             answer = response.choices[0].message.content
 
+            # Voice output
             generate_voice(answer)
 
         except Exception as e:
@@ -196,4 +199,4 @@ if __name__ == "__main__":
     with app.app_context():
         db.create_all()
 
-    app.run(host="0.0.0.0", port=10000)
+    app.run(debug=True, host="0.0.0.0", port=5000)
