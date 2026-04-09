@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <title>StudyMate AI</title>
+
+```
+<style>
+    body {
+        margin: 0;
+        font-family: Arial;
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        color: white;
+        display: flex;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+        width: 250px;
+        background: rgba(255,255,255,0.05);
+        height: 100vh;
+        padding: 20px;
+        overflow-y: auto;
+    }
+
+    .chat-title {
+        padding: 10px;
+        margin-bottom: 10px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 10px;
+        cursor: pointer;
+    }
+
+    /* MAIN */
+    .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chat-box {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+    }
+
+    .message {
+        max-width: 60%;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 15px;
+    }
+
+    .user {
+        background: #3b82f6;
+        margin-left: auto;
+    }
+
+    .ai {
+        background: #374151;
+    }
+
+    /* INPUT */
+    .input-box {
+        display: flex;
+        padding: 10px;
+        background: rgba(0,0,0,0.3);
+    }
+
+    input {
+        flex: 1;
+        padding: 10px;
+        border-radius: 10px;
+        border: none;
+    }
+
+    button {
+        margin-left: 10px;
+        padding: 10px;
+        border-radius: 10px;
+        border: none;
+        background: #3b82f6;
+        color: white;
+        cursor: pointer;
+    }
+
+    audio {
+        width: 300px;
+        margin: 10px;
+    }
+</style>
+```
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+
+<div class="sidebar">
+    <h2>💬 Chats</h2>
+    {% for chat in chats %}
+        {% if chat.title %}
+        <div class="chat-title">{{ chat.title }}</div>
+        {% endif %}
+    {% endfor %}
+</div>
+
+<!-- MAIN -->
+
+<div class="main">
+
+    <!-- 🤖 AI AVATAR -->
+    <div style="text-align:center; margin-top:10px;">
+        <img id="aiAvatar" src="https://media.giphy.com/media/3o7btPCcdNniyf0ArS/giphy.gif" width="150">
+    </div>
+
+    <!-- CHAT -->
+    <div class="chat-box" id="chatBox">
+    {% for chat in chats %}
+        <div class="message {{ chat.role }}">
+            <span class="text">{{ chat.message }}</span>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- INPUT -->
+<form method="POST" class="input-box">
+    <input id="inputField" name="question" placeholder="Ask anything..." required>
+    
+    <button type="button" onclick="startVoice()">🎤</button>
+    <button type="submit">Send</button>
+</form>
+
+<!-- 🔊 AUDIO PLAYER -->
+<audio id="voicePlayer" controls></audio>
+```
+
+</div>
+
+<!-- SCRIPTS -->
+
+<script>
+    function loadAndPlayAudio() {
+    const audio = document.getElementById("voicePlayer");
+
+    if (audio) {
+        audio.src = "/static/output.mp3?v=" + new Date().getTime();
+
+        audio.load();
+
+        audio.play().then(() => {
+            animateAvatarSpeaking(); // 🔥 START TALKING FACE
+        }).catch(() => {
+            console.log("Autoplay blocked");
+        });
+    }
+}
+
+function animateAvatarSpeaking() {
+    const avatar = document.getElementById("aiAvatar");
+
+    // 🔥 speaking animation
+    avatar.src = "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif";
+
+    setTimeout(() => {
+        // 😐 idle animation
+        avatar.src = "https://media.giphy.com/media/3o7btPCcdNniyf0ArS/giphy.gif";
+    }, 4000);
+}
+
+    // 🔁 Auto play after page reload (after AI response)
+    window.onload = function () {
+        setTimeout(() => {
+    loadAndPlayAudio();
+}, 300);  // ⚡ faster
+    };
+
+    // ✨ TYPING ANIMATION
+    const messages = document.querySelectorAll(".ai .text");
+
+    messages.forEach(msg => {
+        let text = msg.innerText;
+        msg.innerText = "";
+        let i = 0;
+
+        function typeEffect() {
+            if (i < text.length) {
+                msg.innerText += text.charAt(i);
+                i++;
+                setTimeout(typeEffect, 15);
+            }
+        }
+
+        typeEffect();
+    });
+
+    // 📜 AUTO SCROLL
+    const chatBox = document.getElementById("chatBox");
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    // 🎤 VOICE INPUT
+function startVoice() {
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+    recognition.lang = "en-US";
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+
+        const inputField = document.getElementById("inputField");
+        inputField.value = transcript;
+
+        // 🚀 AUTO SUBMIT FORM (LIKE SIRI)
+        inputField.form.submit();
+    };
+
+    recognition.onerror = function() {
+        alert("Voice recognition error ❌");
+    };
+}
+</script>
+
+</body>
+</html>
