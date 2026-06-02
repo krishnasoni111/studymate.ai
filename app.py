@@ -14,12 +14,14 @@ from gtts import gTTS
 
 # ---------- APP SETUP ----------
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY")
+app.secret_key = os.getenv("SECRET_KEY", "fallback-secret")
 
 # ---------- DATABASE ----------
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///studymate.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
+with app.app_context():
+    db.create_all()
 
 # ---------- LOGIN ----------
 login_manager = LoginManager()
@@ -27,7 +29,11 @@ login_manager.init_app(app)
 login_manager.login_view = "login"
 
 # ---------- OPENAI CLIENT ----------
+from openai import OpenAI
+import os
+
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+print("OPENAI KEY FOUND:", bool(os.getenv("OPENAI_API_KEY")))
 
 # ---------- MODELS ----------
 class User(UserMixin, db.Model):
@@ -119,16 +125,19 @@ def upload():
             if content:
                 text += content
 
-        question = f"Summarize this:\n{text[:2000]}"
-
         try:
             response = client.chat.completions.create(
                 model="gpt-4o-mini",
-                messages=[{"role": "user", "content": question}]
+                messages=[
+                    {
+                        "role": "user",
+                        "content": f"Summarize this PDF:\n{text[:2000]}"
+                    }
+                ]
             )
+
             answer = response.choices[0].message.content
 
-            # Voice output
             generate_voice(answer)
 
         except Exception as e:
@@ -200,3 +209,4 @@ if __name__ == "__main__":
         db.create_all()
 
     app.run(debug=True, host="0.0.0.0", port=5000)
+    
